@@ -1,0 +1,4 @@
+{
+  "installCommand": "npm install --prefix soc-dashboard",
+  "buildCommand": "SENTINELWATCH_VERCEL_ROOT=1 npm run build --prefix soc-dashboard"
+}
