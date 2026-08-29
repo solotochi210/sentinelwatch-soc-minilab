@@ -1,0 +1,18 @@
+# SentinelWatch Suricata 7 local rules
+# Validate: suricata -T -c /etc/suricata/suricata.yaml -S sentinelwatch.rules
+#
+# Threshold keyword syntax:
+# https://docs.suricata.io/en/suricata-7.0.16/rules/thresholding.html
+#
+# SID range 1000001–1000004 is local (unallocated ET range). Do not collide
+# with Emerging Threats SIDs if you also load ET Open.
+#
+# HOME_NET must be your lab RFC1918 range (see suricata.yaml.snippet).
+
+alert tcp any any -> $HOME_NET 22 (msg:"SENTINELWATCH SSH SYN burst possible brute force T1110.001"; flow:to_server; flags:S; threshold: type both, track by_src, count 10, seconds 60; classtype:attempted-admin; reference:url,attack.mitre.org/techniques/T1110/001; sid:1000001; rev:1;)
+
+alert tcp any any -> $HOME_NET any (msg:"SENTINELWATCH internal SYN scan T1046"; flow:to_server; flags:S; threshold: type both, track by_src, count 20, seconds 30; classtype:attempted-recon; reference:url,attack.mitre.org/techniques/T1046; sid:1000002; rev:1;)
+
+alert http any any -> any any (msg:"SENTINELWATCH lab C2 URI /cdn/update T1071.001"; flow:established,to_server; http.uri; content:"/cdn/update"; classtype:trojan-activity; reference:url,attack.mitre.org/techniques/T1071/001; sid:1000003; rev:1;)
+
+alert tcp any any -> any 4444 (msg:"SENTINELWATCH HTTP-like traffic on 4444 T1571"; flow:to_server; classtype:trojan-activity; reference:url,attack.mitre.org/techniques/T1571; sid:1000004; rev:1;)

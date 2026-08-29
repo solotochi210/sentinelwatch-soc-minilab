@@ -1,0 +1,35 @@
+<!--
+  Snippets to merge into /var/ossec/etc/ossec.conf on the Wazuh manager.
+  Do not replace the whole file. Confirm element names against:
+  https://documentation.wazuh.com/current/user-manual/reference/ossec-conf/index.html
+-->
+
+<!-- Optional: keep JSON alerts for the Python forwarder.
+     Default installs already write /var/ossec/logs/alerts/alerts.json -->
+<!--
+<ossec_config>
+  <global>
+    <jsonout_output>yes</jsonout_output>
+  </global>
+</ossec_config>
+-->
+
+<!-- Linux agent: auth.log / secure (path varies by distro). -->
+<!--
+<ossec_config>
+  <localfile>
+    <log_format>syslog</log_format>
+    <location>/var/log/auth.log</location>
+  </localfile>
+</ossec_config>
+-->
+
+<!-- Windows agent: Sysmon channel. Verify the block for your Wazuh agent version. -->
+<!--
+<ossec_config>
+  <localfile>
+    <location>Microsoft-Windows-Sysmon/Operational</location>
+    <log_format>eventchannel</log_format>
+  </localfile>
+</ossec_config>
+-->

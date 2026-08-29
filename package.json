@@ -1,0 +1,11 @@
+{
+  "name": "socminilab",
+  "private": true,
+  "scripts": {
+    "dev": "npm run dev --prefix soc-dashboard",
+    "build": "npm run build --prefix soc-dashboard",
+    "start": "npm run start --prefix soc-dashboard",
+    "lint": "npm run lint --prefix soc-dashboard",
+    "typecheck": "npm run typecheck --prefix soc-dashboard"
+  }
+}

@@ -1,0 +1,119 @@
+<!--
+  SentinelWatch custom rules for Wazuh 4.7+ local_rules.xml
+  Custom IDs: 100100–100199 (Wazuh reserves 0–99999 for the shipped ruleset).
+
+  Syntax follows:
+  https://documentation.wazuh.com/current/user-manual/ruleset/ruleset-xml-syntax/rules.html
+  MITRE mapping uses <mitre><id>Txxxx</id></mitre> as in the official ruleset
+  (e.g. 0095-sshd_rules.xml rule 5716 → T1110).
+
+  VERIFY on your manager before treating these as production:
+    /var/ossec/bin/wazuh-logtest
+  Parent SIDs 61603 / 61614 are the usual Sysmon Event 1 / Event 10 grouping
+  rules in the default Windows/Sysmon pack — grep your ruleset if a reload
+  warns that if_sid does not exist.
+-->
+<group name="sentinelwatch,">
+
+  <!-- Marker so attack-sim syslog lines are obviously lab traffic. -->
+  <rule id="100100" level="3">
+    <match>sentinelwatch-sim</match>
+    <description>SentinelWatch: simulation marker in log</description>
+    <group>sentinelwatch_sim,</group>
+  </rule>
+
+  <!--
+    Official 5716: sshd authentication failed (match ^Failed|^error: PAM: Authentication), MITRE T1110.
+    Official 5720: frequency 8 on 5716, same_source_ip, MITRE T1110.
+    This rule is a tighter home-lab copy: 5 matches / 60s, sub-technique T1110.001.
+  -->
+  <rule id="100110" level="12" frequency="5" timeframe="60">
+    <if_matched_sid>5716</if_matched_sid>
+    <same_source_ip />
+    <description>SentinelWatch: SSH password guessing (5x 5716 in 60s from $(srcip))</description>
+    <mitre>
+      <id>T1110.001</id>
+      <id>T1021.004</id>
+    </mitre>
+    <group>authentication_failures,sentinelwatch,</group>
+  </rule>
+
+  <!-- Successful SSH after activity — official 5715 is sshd: authentication success. -->
+  <rule id="100111" level="6">
+    <if_sid>5715</if_sid>
+    <description>SentinelWatch: SSH accepted logon (watch for T1078 after guessing)</description>
+    <mitre>
+      <id>T1078</id>
+      <id>T1021.004</id>
+    </mitre>
+    <group>authentication_success,sentinelwatch,</group>
+  </rule>
+
+  <!--
+    Windows 4625. Parent 60106 is commonly "Windows Logon Failure" in 4.x
+    eventchannel rules. If if_sid fails on your pack, grep EventID 4625 and
+    point if_sid at that grouping rule instead.
+  -->
+  <rule id="100120" level="5">
+    <if_sid>60106</if_sid>
+    <description>SentinelWatch: Windows logon failure 4625</description>
+    <mitre>
+      <id>T1110.001</id>
+    </mitre>
+    <group>authentication_failed,sentinelwatch,</group>
+  </rule>
+
+  <rule id="100121" level="10" frequency="5" timeframe="120">
+    <if_matched_sid>100120</if_matched_sid>
+    <same_source_ip />
+    <description>SentinelWatch: repeated 4625 from $(srcip) (possible spray/guessing)</description>
+    <mitre>
+      <id>T1110.003</id>
+    </mitre>
+    <group>authentication_failures,sentinelwatch,</group>
+  </rule>
+
+  <!-- Sysmon Event 1 grouping is typically 61603 in default wazuh-ruleset. -->
+  <rule id="100130" level="12">
+    <if_sid>61603</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(-enc(odedcommand)?|FromBase64String)</field>
+    <description>SentinelWatch: encoded PowerShell (Sysmon EID 1)</description>
+    <mitre>
+      <id>T1059.001</id>
+      <id>T1027</id>
+    </mitre>
+    <group>sysmon,sentinelwatch,</group>
+  </rule>
+
+  <rule id="100131" level="14">
+    <if_sid>61603</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)DisableRealtimeMonitoring</field>
+    <description>SentinelWatch: Defender real-time monitoring disabled via PowerShell</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+    <group>sysmon,sentinelwatch,</group>
+  </rule>
+
+  <!-- Sysmon Event 10 grouping is typically 61614 — confirm on your manager. -->
+  <rule id="100140" level="14">
+    <if_sid>61614</if_sid>
+    <field name="win.eventdata.targetImage" type="pcre2">(?i)lsass\.exe</field>
+    <description>SentinelWatch: process access to LSASS (Sysmon EID 10)</description>
+    <mitre>
+      <id>T1003.001</id>
+    </mitre>
+    <group>sysmon,sentinelwatch,</group>
+  </rule>
+
+  <rule id="100150" level="10">
+    <if_sid>61600</if_sid>
+    <field name="win.eventdata.targetObject" type="pcre2">(?i)CurrentVersion\\\\Run</field>
+    <description>SentinelWatch: Registry Run key modification</description>
+    <mitre>
+      <id>T1547.001</id>
+    </mitre>
+    <group>sysmon,sentinelwatch,</group>
+  </rule>
+
+</group>

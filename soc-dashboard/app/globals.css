@@ -1,0 +1,67 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  --font-plex-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-plex-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background: #07090d;
+  color: #e8edf4;
+}
+
+::selection {
+  background: rgba(110, 231, 245, 0.25);
+}
+
+.grid-bg {
+  background-image:
+    linear-gradient(rgba(28, 36, 48, 0.45) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(28, 36, 48, 0.45) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.scanline {
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 2px,
+    rgba(0, 0, 0, 0.08) 3px
+  );
+}
+
+.corner-frame {
+  position: relative;
+}
+
+.corner-frame::before,
+.corner-frame::after {
+  content: "";
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-color: #6ee7f5;
+  border-style: solid;
+  opacity: 0.45;
+}
+
+.corner-frame::before {
+  top: 0;
+  left: 0;
+  border-width: 1px 0 0 1px;
+}
+
+.corner-frame::after {
+  right: 0;
+  bottom: 0;
+  border-width: 0 1px 1px 0;
+}

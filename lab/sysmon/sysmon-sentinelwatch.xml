@@ -1,0 +1,92 @@
+<!--
+  SentinelWatch Sysmon config — include-list for a quiet home lab.
+
+  Schema: 4.90 (Sysmon 15+). Confirm on the endpoint with:
+    Sysmon64.exe -s
+  If schemaversion is lower, drop DnsQuery / FileDeleteDetected sections
+  or lower the attribute to the printed schema.
+
+  Constraint (Sysinternals): at most one include and one exclude filter
+  per event type. Each event type lives in its own RuleGroup.
+
+  This is NOT a copy of SwiftOnSecurity/sysmon-config (copyrighted).
+  Rule names embed real ATT&CK IDs for the RuleName field.
+-->
+<Sysmon schemaversion="4.90">
+  <HashAlgorithms>SHA256</HashAlgorithms>
+  <CheckRevocation>False</CheckRevocation>
+  <DnsLookup>False</DnsLookup>
+  <EventFiltering>
+
+    <RuleGroup name="ProcessCreate_Include" groupRelation="or">
+      <ProcessCreate onmatch="include">
+        <Rule name="technique_id=T1059.001,technique_name=PowerShell" groupRelation="or">
+          <Image condition="end with">powershell.exe</Image>
+          <Image condition="end with">pwsh.exe</Image>
+          <CommandLine condition="contains any">-enc;-EncodedCommand;FromBase64String;IEX;Invoke-Expression</CommandLine>
+        </Rule>
+        <Rule name="technique_id=T1053.005,technique_name=Scheduled Task" groupRelation="or">
+          <Image condition="end with">schtasks.exe</Image>
+          <CommandLine condition="contains">/create</CommandLine>
+        </Rule>
+        <Rule name="technique_id=T1562.001,technique_name=Impair Defenses" groupRelation="or">
+          <CommandLine condition="contains">DisableRealtimeMonitoring</CommandLine>
+          <CommandLine condition="contains">WinDefend</CommandLine>
+        </Rule>
+      </ProcessCreate>
+    </RuleGroup>
+
+    <RuleGroup name="NetworkConnect_Include" groupRelation="or">
+      <NetworkConnect onmatch="include">
+        <Rule name="technique_id=T1571,technique_name=Non-Standard Port" groupRelation="or">
+          <DestinationPort condition="is">4444</DestinationPort>
+          <DestinationPort condition="is">8443</DestinationPort>
+          <DestinationPort condition="is">1337</DestinationPort>
+        </Rule>
+        <Rule name="technique_id=T1071.001,technique_name=Web Protocols" groupRelation="or">
+          <DestinationPort condition="is">443</DestinationPort>
+          <DestinationPort condition="is">80</DestinationPort>
+        </Rule>
+        <Rule name="technique_id=T1021.002,technique_name=SMB Admin Shares" groupRelation="or">
+          <DestinationPort condition="is">445</DestinationPort>
+        </Rule>
+      </NetworkConnect>
+    </RuleGroup>
+
+    <RuleGroup name="ProcessAccess_Include" groupRelation="or">
+      <ProcessAccess onmatch="include">
+        <Rule name="technique_id=T1003.001,technique_name=LSASS Memory" groupRelation="and">
+          <TargetImage condition="end with">lsass.exe</TargetImage>
+          <GrantedAccess condition="contains">10</GrantedAccess>
+        </Rule>
+      </ProcessAccess>
+    </RuleGroup>
+
+    <RuleGroup name="RegistryEvent_Include" groupRelation="or">
+      <RegistryEvent onmatch="include">
+        <Rule name="technique_id=T1547.001,technique_name=Registry Run Keys" groupRelation="or">
+          <TargetObject condition="contains">CurrentVersion\Run</TargetObject>
+          <TargetObject condition="contains">CurrentVersion\RunOnce</TargetObject>
+        </Rule>
+      </RegistryEvent>
+    </RuleGroup>
+
+    <RuleGroup name="DnsQuery_Include" groupRelation="or">
+      <DnsQuery onmatch="include">
+        <Rule name="technique_id=T1071.001,technique_name=Web Protocols" groupRelation="or">
+          <QueryName condition="end with">.onion</QueryName>
+          <QueryName condition="contains">cdn-update</QueryName>
+        </Rule>
+      </DnsQuery>
+    </RuleGroup>
+
+    <!-- Drop high-volume noise we do not need in a mini-lab -->
+    <RuleGroup name="ProcessCreate_Exclude" groupRelation="or">
+      <ProcessCreate onmatch="exclude">
+        <Image condition="is">C:\Windows\System32\svchost.exe</Image>
+        <Image condition="is">C:\Windows\System32\conhost.exe</Image>
+      </ProcessCreate>
+    </RuleGroup>
+
+  </EventFiltering>
+</Sysmon>
