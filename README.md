@@ -9,13 +9,13 @@ Windows PCs → Linux servers → Network sensors → SIEM (Wazuh)
 
 | Path | What it is | Runs where |
 | --- | --- | --- |
-| [`soc-dashboard/`](soc-dashboard/) | Next.js console (demo mode + `/api/ingest`) | Vercel or `npm run dev` |
+| Repo root (`app/`, `lib/`) | Next.js console (demo mode + `/api/ingest`) | Vercel or `npm run dev` |
 | [`lab/`](lab/) | Config, runbook, attack-sim **event generators** | Your own VMs — not this coding environment |
 
 ## Quick start (dashboard only)
 
 ```bash
-npm install --prefix soc-dashboard
+npm install
 npm run dev
 ```
 
